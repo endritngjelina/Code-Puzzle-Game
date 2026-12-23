@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeCraft - Logic Puzzle Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            min-height: 100vh;
+        }
+
+        .main-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .level-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .level-progress {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .progress-bar {
+            width: 120px;
+            height: 8px;
+            background: #e0e7ff;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80, #22c55e);
+            transition: width 0.5s ease;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-output {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .input-output h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #475569;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .data-cell {
+            background: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 12px 8px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1rem;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .data-cell.highlight {
+            border-color: #3b82f6;
+            background: #dbeafe;
+            transform: scale(1.05);
+        }
+
+        .data-cell.correct {
+            border-color: #10b981;
+            background: #d1fae5;
+        }
+
+        .data-cell.incorrect {
+            border-color: #ef4444;
+            background: #fee2e2;
+        }
+
+        .workspace {
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 300px;
+            border: 2px dashed #cbd5e1;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .workspace.drag-over {
+            border-color: #3b82f6;
+            background: #dbeafe;
+        }
+
+        .workspace h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #475569;
+        }
+
+        .code-blocks {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .code-block {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: move;
+            transition: all 0.2s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .code-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .code-block.dragging {
+            opacity: 0.7;
+            transform: rotate(5deg);
+        }
+
+        .block-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 0.8rem;
+        }
+
+        .block-loop { background: #8b5cf6; }
+        .block-condition { background: #f59e0b; }
+        .block-action { background: #10b981; }
+        .block-variable { background: #3b82f6; }
+
+        .block-text {
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.9rem;
+            flex: 1;
+        }
+
+        .block-remove {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ef4444;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .code-block:hover .block-remove {
+            opacity: 1;
+        }
+
+        .toolbox {
+            margin-bottom: 20px;
+        }
+
+        .toolbox h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #374151;
+        }
+
+        .tool-categories {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .tool-category {
+            background: #f9fafb;
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .category-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tool-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tool-item {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tool-item:hover {
+            border-color: #3b82f6;
+            background: #f0f9ff;
+            transform: translateY(-1px);
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #6b7280;
+            border: 2px solid #d1d5db;
+        }
+
+        .btn-secondary:hover {
+            border-color: #9ca3af;
+            background: #f9fafb;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .status-panel {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .status-success {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            color: #065f46;
+            border: 2px solid #10b981;
+        }
+
+        .status-error {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            color: #991b1b;
+            border: 2px solid #ef4444;
+        }
+
+        .status-running {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1e40af;
+            border: 2px solid #3b82f6;
+        }
+
+        .execution-trace {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .trace-step {
+            padding: 8px;
+            margin: 4px 0;
+            border-radius: 6px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.8rem;
+            background: white;
+            border-left: 4px solid #e2e8f0;
+        }
+
+        .trace-step.active {
+            background: #dbeafe;
+            border-left-color: #3b82f6;
+        }
+
+        .hint-system {
+            margin-top: 15px;
+        }
+
+        .hint-btn {
+            background: #fbbf24;
+            color: #92400e;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .hint-btn:hover {
+            background: #f59e0b;
+        }
+
+        .hint-content {
+            background: #fffbeb;
+            border: 1px solid #fbbf24;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .achievements {
+            background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .achievement-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 6px;
+            margin: 5px 0;
+        }
+
+        .achievement-icon {
+            width: 24px;
+            height: 24px;
+            background: #8b5cf6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+        }
+
+        .drop-zone {
+            min-height: 60px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            color: #94a3b8;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #3b82f6;
+            background: #f0f9ff;
+            color: #1e40af;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .executing {
+            animation: pulse 0.8s infinite;
+        }
+
+        @media (max-width: 1024px) {
+            .game-container {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="main-panel">
+            <div class="header">
+                <h1>CodeCraft</h1>
+                <p>Master programming logic through interactive puzzles</p>
+            </div>
+
+            <div class="level-info">
+                <div class="level-title" id="levelTitle">Level 1: Array Basics</div>
+                <div class="level-progress">
+                    <span id="levelText">1/12</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 8.33%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-area">
+                <div class="input-output">
+                    <h3>Input Data</h3>
+                    <div class="data-grid" id="inputGrid"></div>
+                    <p id="inputDescription">Array of numbers to process</p>
+                </div>
+                
+                <div class="input-output">
+                    <h3>Expected Output</h3>
+                    <div class="data-grid" id="expectedGrid"></div>
+                    <p id="outputDescription">Double each number</p>
+                </div>
+            </div>
+
+            <div class="workspace" id="workspace">
+                <h3>Your Solution</h3>
+                <div class="code-blocks" id="codeBlocks">
+                    <div class="drop-zone" id="dropZone">
+                        Drop code blocks here to build your solution
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="runBtn">
+                    <span>▶</span> Run Code
+                </button>
+                <button class="btn btn-secondary" id="resetBtn">
+                    <span>↻</span> Reset
+                </button>
+                <button class="btn btn-success" id="nextBtn" style="display: none;">
+                    <span>→</span> Next Level
+                </button>
+            </div>
+
+            <div id="statusPanel" class="status-panel" style="display: none;">
+                <div id="statusText"></div>
+                <div class="execution-trace" id="executionTrace" style="display: none;"></div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel toolbox">
+                <h3>Code Blocks</h3>
+                <div class="tool-categories">
+                    <div class="tool-category">
+                        <div class="category-title">Variables</div>
+                        <div class="tool-items">
+                            <div class="tool-item" data-type="variable" data-code="let x = 0">
+                                <div class="block-icon block-variable">V</div>
+                                let x = 0
+                            </div>
+                            <div class="tool-item" data-type="variable" data-code="x++">
+                                <div class="block-icon block-variable">+</div>
+                                x++
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-category">
+                        <div class="category-title">Loops</div>
+                        <div class="tool-items">
+                            <div class="tool-item" data-type="loop" data-code="for each item">
+                                <div class="block-icon block-loop">L</div>
+                                for each item
+                            </div>
+                            <div class="tool-item" data-type="loop" data-code="while x < 10">
+                                <div class="block-icon block-loop">W</div>
+                                while x &lt; 10
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-category">
+                        <div class="category-title">Actions</div>
+                        <div class="tool-items">
+                            <div class="tool-item" data-type="action" data-code="output(item * 2)">
+                                <div class="block-icon block-action">A</div>
+                                output(item * 2)
+                            </div>
+                            <div class="tool-item" data-type="action" data-code="output(item)">
+                                <div class="block-icon block-action">O</div>
+                                output(item)
+                            </div>
+                            <div class="tool-item" data-type="action" data-code="skip item">
+                                <div class="block-icon block-action">S</div>
+                                skip item
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tool-category">
+                        <div class="category-title">Conditions</div>
+                        <div class="tool-items">
+                            <div class="tool-item" data-type="condition" data-code="if item > 5">
+                                <div class="block-icon block-condition">?</div>
+                                if item &gt; 5
+                            </div>
+                            <div class="tool-item" data-type="condition" data-code="if item % 2 == 0">
+                                <div class="block-icon block-condition">%</div>
+                                if item % 2 == 0
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Level Status</h3>
+                <div id="levelStatus">
+                    <p><strong>Objective:</strong> Double each number in the input array</p>
+                    <p><strong>Hint:</strong> Use a loop to process each item, then multiply by 2</p>
+                </div>
+                
+                <div class="hint-system">
+                    <button class="hint-btn" id="hintBtn">💡 Get Hint</button>
+                    <div class="hint-content" id="hintContent">
+                        Try using "for each item" loop with "output(item * 2)" action.
+                    </div>
+                </div>
+
+                <div class="achievements">
+                    <h4>Achievements</h4>
+                    <div class="achievement-item">
+                        <div class="achievement-icon">🎯</div>
+                        <span>First Solution</span>
+                    </div>
+                    <div class="achievement-item">
+                        <div class="achievement-icon">⚡</div>
+                        <span>Speed Runner</span>
+                    </div>
+                    <div class="achievement-item">
+                        <div class="achievement-icon">🧠</div>
+                        <span>Logic Master</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class CodeCraftGame {
+            constructor() {
+                this.currentLevel = 1;
+                this.maxLevel = 12;
+                this.userBlocks = [];
+                this.isRunning = false;
+                this.achievements = new Set();
+                
+                this.levels = [
+                    {
+                        title: "Array Basics",
+                        input: [1, 2, 3, 4],
+                        expected: [2, 4, 6, 8],
+                        description: "Double each number",
+                        objective: "Double each number in the input array",
+                        hint: "Use 'for each item' loop with 'output(item * 2)' action",
+                        solution: ["for each item", "output(item * 2)"]
+                    },
+                    {
+                        title: "Filtering",
+                        input: [1, 2, 3, 4, 5, 6],
+                        expected: [2, 4, 6],
+                        description: "Output only even numbers",
+                        objective: "Filter and output only even numbers",
+                        hint: "Use 'if item % 2 == 0' condition inside a loop",
+                        solution: ["for each item", "if item % 2 == 0", "output(item)"]
+                    },
+                    {
+                        title: "Conditional Logic",
+                        input: [1, 8, 3, 12, 5],
+                        expected: [1, 16, 3, 24, 5],
+                        description: "Double numbers > 5",
+                        objective: "Double numbers greater than 5, keep others unchanged",
+                        hint: "Use conditional logic to check if item > 5",
+                        solution: ["for each item", "if item > 5", "output(item * 2)", "skip item", "output(item)"]
+                    },
+                    {
+                        title: "Counter Logic",
+                        input: [10, 20, 30],
+                        expected: [1, 2, 3],
+                        description: "Output position indices",
+                        objective: "Output the position number (1-based index) for each item",
+                        hint: "Use a counter variable that increments",
+                        solution: ["let x = 0", "for each item", "x++", "output(x)"]
+                    }
+                ];
+                
+                this.initializeGame();
+                this.setupEventListeners();
+                this.loadLevel(1);
+            }
+
+            initializeGame() {
+                this.workspace = document.getElementById('workspace');
+                this.codeBlocks = document.getElementById('codeBlocks');
+                this.dropZone = document.getElementById('dropZone');
+                this.inputGrid = document.getElementById('inputGrid');
+                this.expectedGrid = document.getElementById('expectedGrid');
+                this.statusPanel = document.getElementById('statusPanel');
+                this.executionTrace = document.getElementById('executionTrace');
+            }
+
+            setupEventListeners() {
+                // Tool item drag start
+                document.querySelectorAll('.tool-item').forEach(item => {
+                    item.draggable = true;
+                    item.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', JSON.stringify({
+                            type: item.dataset.type,
+                            code: item.dataset.code
+                        }));
+                        item.classList.add('dragging');
+                    });
+                    
+                    item.addEventListener('dragend', () => {
+                        item.classList.remove('dragging');
+                    });
+                });
+
+                // Workspace drop functionality
+                this.workspace.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    this.workspace.classList.add('drag-over');
+                });
+
+                this.workspace.addEventListener('dragleave', () => {
+                    this.workspace.classList.remove('drag-over');
+                });
+
+                this.workspace.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    this.workspace.classList.remove('drag-over');
+                    
+                    try {
+                        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                        this.addCodeBlock(data);
+                    } catch (error) {
+                        console.error('Error parsing drop data:', error);
+                    }
+                });
+
+                // Control buttons
+                document.getElementById('runBtn').addEventListener('click', () => this.runCode());
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetWorkspace());
+                document.getElementById('nextBtn').addEventListener('click', () => this.nextLevel());
+                document.getElementById('hintBtn').addEventListener('click', () => this.toggleHint());
+            }
+
+            addCodeBlock(data) {
+                const blockId = `block_${Date.now()}`;
+                const blockElement = document.createElement('div');
+                blockElement.className = 'code-block';
+                blockElement.draggable = true;
+                blockElement.dataset.blockId = blockId;
+                blockElement.innerHTML = `
+                    <div class="block-icon block-${data.type}">${this.getBlockIcon(data.type)}</div>
+                    <div class="block-text">${data.code}</div>
+                    <button class="block-remove" onclick="game.removeBlock('${blockId}')">×</button>
+                `;
+
+                // Insert before drop zone
+                this.codeBlocks.insertBefore(blockElement, this.dropZone);
+                
+                this.userBlocks.push({
+                    id: blockId,
+                    type: data.type,
+                    code: data.code,
+                    element: blockElement
+                });
+
+                this.updateDropZone();
+            }
+
+            getBlockIcon(type) {
+                const icons = {
+                    variable: 'V',
+                    loop: 'L',
+                    action: 'A',
+                    condition: '?'
+                };
+                return icons[type] || '?';
+            }
+
+            removeBlock(blockId) {
+                const blockIndex = this.userBlocks.findIndex(b => b.id === blockId);
+                if (blockIndex !== -1) {
+                    this.userBlocks[blockIndex].element.remove();
+                    this.userBlocks.splice(blockIndex, 1);
+                    this.updateDropZone();
+                }
+            }
+
+            updateDropZone() {
+                if (this.userBlocks.length === 0) {
+                    this.dropZone.style.display = 'flex';
+                    this.dropZone.textContent = 'Drop code blocks here to build your solution';
+                } else {
+                    this.dropZone.style.display = 'none';
+                }
+            }
+
+            async runCode() {
+                if (this.isRunning) return;
+                
+                this.isRunning = true;
+                this.showStatus('running', 'Executing your code...');
+                
+                const result = await this.executeUserCode();
+                
+                if (this.arraysEqual(result.output, this.getCurrentLevel().expected)) {
+                    this.showStatus('success', '✅ Perfect! Your solution is correct!');
+                    document.getElementById('nextBtn').style.display = 'inline-flex';
+                    this.unlockAchievement('first-solution');
+                } else {
+                    this.showStatus('error', `❌ Not quite right. Expected: [${this.getCurrentLevel().expected.join(', ')}], Got: [${result.output.join(', ')}]`);
+                }
+                
+                this.showExecutionTrace(result.trace);
+                this.isRunning = false;
+            }
+
+            async executeUserCode() {
+                const level = this.getCurrentLevel();
+                const output = [];
+                const trace = [];
+                let variables = {};
+                let currentIndex = 0;
+                
+                const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+                // Simple interpreter for the visual blocks
+                for (let i = 0; i < this.userBlocks.length; i++) {
+                    const block = this.userBlocks[i];
+                    
+                    // Highlight current block
+                    this.highlightBlock(block.element);
+                    await sleep(800);
+                    
+                    const step = `Step ${i + 1}: ${block.code}`;
+                    trace.push(step);
+                    
+                    try {
+                        if (block.code === 'for each item') {
+                            // Process each item in the input array
+                            for (let j = 0; j < level.input.length; j++) {
+                                variables.item = level.input[j];
+                                variables.index = j;
+                                currentIndex = j;
+                                
+                                // Execute the blocks inside the loop
+                                await this.executeLoopBody(i, variables, output, trace);
+                            }
+                        } else if (block.code.startsWith('let x = ')) {
+                            const value = parseInt(block.code.split('=')[1].trim());
+                            variables.x = value;
+                        } else if (block.code === 'x++') {
+                            variables.x = (variables.x || 0) + 1;
+                        } else if (block.code.startsWith('output(')) {
+                            const expr = block.code.slice(7, -1); // Remove 'output(' and ')'
+                            const value = this.evaluateExpression(expr, variables);
+                            output.push(value);
+                        }
+                    } catch (error) {
+                        trace.push(`Error: ${error.message}`);
+                    }
+                    
+                    this.unhighlightBlock(block.element);
+                }
+
+                return { output, trace, variables };
+            }
+
+            async executeLoopBody(loopIndex, variables, output, trace) {
+                const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+                
+                // Find blocks that should execute inside this loop
+                for (let i = loopIndex + 1; i < this.userBlocks.length; i++) {
+                    const block = this.userBlocks[i];
+                    
+                    // Break if we hit another loop
+                    if (block.code === 'for each item' || block.code.startsWith('while')) {
+                        break;
+                    }
+                    
+                    this.highlightBlock(block.element);
+                    await sleep(500);
+                    
+                    if (block.code.startsWith('if ')) {
+                        const condition = block.code.slice(3); // Remove 'if '
+                        const conditionResult = this.evaluateCondition(condition, variables);
+                        
+                        if (conditionResult) {
+                            // Execute the next block if condition is true
+                            i++;
+                            if (i < this.userBlocks.length) {
+                                const nextBlock = this.userBlocks[i];
+                                this.highlightBlock(nextBlock.element);
+                                await sleep(500);
+                                
+                                if (nextBlock.code.startsWith('output(')) {
+                                    const expr = nextBlock.code.slice(7, -1);
+                                    const value = this.evaluateExpression(expr, variables);
+                                    output.push(value);
+                                }
+                                
+                                this.unhighlightBlock(nextBlock.element);
+                            }
+                        } else {
+                            // Skip to else or continue
+                            i++;
+                            if (i < this.userBlocks.length && this.userBlocks[i].code === 'skip item') {
+                                i++;
+                                if (i < this.userBlocks.length && this.userBlocks[i].code.startsWith('output(')) {
+                                    const nextBlock = this.userBlocks[i];
+                                    this.highlightBlock(nextBlock.element);
+                                    await sleep(500);
+                                    
+                                    const expr = nextBlock.code.slice(7, -1);
+                                    const value = this.evaluateExpression(expr, variables);
+                                    output.push(value);
+                                    
+                                    this.unhighlightBlock(nextBlock.element);
+                                }
+                            }
+                        }
+                    } else if (block.code.startsWith('output(')) {
+                        const expr = block.code.slice(7, -1);
+                        const value = this.evaluateExpression(expr, variables);
+                        output.push(value);
+                    } else if (block.code === 'x++') {
+                        variables.x = (variables.x || 0) + 1;
+                    }
+                    
+                    this.unhighlightBlock(block.element);
+                }
+            }
+
+            evaluateExpression(expr, variables) {
+                // Simple expression evaluator
+                expr = expr.replace(/item/g, variables.item || 0);
+                expr = expr.replace(/x/g, variables.x || 0);
+                
+                try {
+                    // Safe evaluation for basic math expressions
+                    if (/^[\d\s+\-*/()\%.]+$/.test(expr)) {
+                        return eval(expr);
+                    }
+                    return variables[expr] || 0;
+                } catch {
+                    return 0;
+                }
+            }
+
+            evaluateCondition(condition, variables) {
+                condition = condition.replace(/item/g, variables.item || 0);
+                condition = condition.replace(/x/g, variables.x || 0);
+                
+                try {
+                    return eval(condition);
+                } catch {
+                    return false;
+                }
+            }
+
+            highlightBlock(element) {
+                element.classList.add('executing');
+                element.style.borderColor = '#3b82f6';
+                element.style.backgroundColor = '#dbeafe';
+            }
+
+            unhighlightBlock(element) {
+                element.classList.remove('executing');
+                element.style.borderColor = '';
+                element.style.backgroundColor = '';
+            }
+
+            showStatus(type, message) {
+                this.statusPanel.style.display = 'block';
+                this.statusPanel.className = `status-panel status-${type}`;
+                document.getElementById('statusText').textContent = message;
+            }
+
+            showExecutionTrace(trace) {
+                this.executionTrace.style.display = 'block';
+                this.executionTrace.innerHTML = trace.map((step, index) => 
+                    `<div class="trace-step">${step}</div>`
+                ).join('');
+            }
+
+            resetWorkspace() {
+                this.userBlocks.forEach(block => block.element.remove());
+                this.userBlocks = [];
+                this.updateDropZone();
+                this.statusPanel.style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'none';
+            }
+
+            loadLevel(levelNumber) {
+                this.currentLevel = levelNumber;
+                const level = this.getCurrentLevel();
+                
+                if (!level) return;
+
+                // Update UI
+                document.getElementById('levelTitle').textContent = `Level ${levelNumber}: ${level.title}`;
+                document.getElementById('levelText').textContent = `${levelNumber}/${this.maxLevel}`;
+                document.getElementById('progressFill').style.width = `${(levelNumber / this.maxLevel) * 100}%`;
+                
+                // Update grids
+                this.updateDataGrid(this.inputGrid, level.input);
+                this.updateDataGrid(this.expectedGrid, level.expected);
+                
+                document.getElementById('inputDescription').textContent = 'Input: ' + level.input.join(', ');
+                document.getElementById('outputDescription').textContent = level.description;
+                
+                // Update level status
+                document.getElementById('levelStatus').innerHTML = `
+                    <p><strong>Objective:</strong> ${level.objective}</p>
+                    <p><strong>Hint:</strong> ${level.hint}</p>
+                `;
+                
+                document.getElementById('hintContent').textContent = level.hint;
+                
+                this.resetWorkspace();
+            }
+
+            updateDataGrid(grid, data) {
+                grid.innerHTML = data.map(item => 
+                    `<div class="data-cell">${item}</div>`
+                ).join('');
+            }
+
+            getCurrentLevel() {
+                return this.levels[this.currentLevel - 1];
+            }
+
+            nextLevel() {
+                if (this.currentLevel < this.maxLevel) {
+                    this.loadLevel(this.currentLevel + 1);
+                } else {
+                    this.showStatus('success', '🎉 Congratulations! You\'ve completed all levels!');
+                    this.unlockAchievement('game-complete');
+                }
+            }
+
+            toggleHint() {
+                const hintContent = document.getElementById('hintContent');
+                const isVisible = hintContent.style.display === 'block';
+                hintContent.style.display = isVisible ? 'none' : 'block';
+            }
+
+            arraysEqual(a, b) {
+                return JSON.stringify(a) === JSON.stringify(b);
+            }
+
+            unlockAchievement(achievement) {
+                if (!this.achievements.has(achievement)) {
+                    this.achievements.add(achievement);
+                    this.showAchievementNotification(achievement);
+                }
+            }
+
+            showAchievementNotification(achievement) {
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: linear-gradient(135deg, #10b981, #059669);
+                    color: white;
+                    padding: 15px 20px;
+                    border-radius: 10px;
+                    box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+                    z-index: 1000;
+                    font-weight: 600;
+                    transform: translateX(400px);
+                    transition: transform 0.5s ease;
+                `;
+                
+                const messages = {
+                    'first-solution': '🎯 Achievement Unlocked: First Solution!',
+                    'speed-runner': '⚡ Achievement Unlocked: Speed Runner!',
+                    'game-complete': '🏆 Achievement Unlocked: Game Master!'
+                };
+                
+                notification.textContent = messages[achievement] || 'Achievement Unlocked!';
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 100);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(400px)';
+                    setTimeout(() => notification.remove(), 500);
+                }, 3000);
+            }
+        }
+
+        // Initialize the game
+        const game = new CodeCraftGame();
+
+        // Add more levels to the game
+        game.levels.push(
+            {
+                title: "Advanced Filtering",
+                input: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                expected: [4, 8],
+                description: "Even numbers > 3",
+                objective: "Output only even numbers that are greater than 3",
+                hint: "Combine two conditions: even and greater than 3",
+                solution: ["for each item", "if item % 2 == 0", "if item > 3", "output(item)"]
+            },
+            {
+                title: "Sum Calculator",
+                input: [2, 4, 6],
+                expected: [2, 6, 12],
+                description: "Running sum",
+                objective: "Output the running sum (cumulative total)",
+                hint: "Keep track of a sum variable that accumulates",
+                solution: ["let x = 0", "for each item", "x += item", "output(x)"]
+            },
+            {
+                title: "Pattern Recognition",
+                input: [1, 4, 9, 16, 25],
+                expected: [1, 2, 3, 4, 5],
+                description: "Square roots",
+                objective: "Output the square root of each perfect square",
+                hint: "These are perfect squares: 1², 2², 3², 4², 5²",
+                solution: ["let x = 0", "for each item", "x++", "output(x)"]
+            },
+            {
+                title: "Data Validation",
+                input: [0, 5, -2, 8, -1, 3],
+                expected: [5, 8, 3],
+                description: "Positive numbers only",
+                objective: "Filter out negative numbers and zero",
+                hint: "Check if each number is greater than 0",
+                solution: ["for each item", "if item > 0", "output(item)"]
+            },
+            {
+                title: "Mathematical Series",
+                input: [1, 2, 3, 4, 5],
+                expected: [1, 4, 9, 16, 25],
+                description: "Square each number",
+                objective: "Output the square of each input number",
+                hint: "Multiply each item by itself",
+                solution: ["for each item", "output(item * item)"]
+            },
+            {
+                title: "Conditional Doubling",
+                input: [3, 8, 2, 12, 7, 1],
+                expected: [3, 16, 2, 24, 14, 1],
+                description: "Double if > 5, keep if <= 5",
+                objective: "Double numbers greater than 5, keep others unchanged",
+                hint: "Use if-else logic with two different outputs",
+                solution: ["for each item", "if item > 5", "output(item * 2)", "skip item", "output(item)"]
+            },
+            {
+                title: "Index Magic",
+                input: [10, 20, 30, 40],
+                expected: [11, 22, 33, 44],
+                description: "Add 1-based index to each number",
+                objective: "Add the position number (1, 2, 3...) to each value",
+                hint: "Use a counter that starts at 0 and increments",
+                solution: ["let x = 0", "for each item", "x++", "output(item + x)"]
+            },
+            {
+                title: "Master Challenge",
+                input: [2, 7, 4, 9, 1, 6],
+                expected: [4, 7, 8, 9, 2, 12],
+                description: "Double evens, keep odds",
+                objective: "Double even numbers, keep odd numbers unchanged",
+                hint: "Check if number is even, then decide what to output",
+                solution: ["for each item", "if item % 2 == 0", "output(item * 2)", "skip item", "output(item)"]
+            }
+        );
+
+        // Enhanced features for Apple-level quality
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                game.runCode();
+            } else if (e.key === 'r' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                game.resetWorkspace();
+            }
+        });
+
+        // Visual feedback improvements
+        document.querySelectorAll('.tool-item').forEach(item => {
+            item.addEventListener('mousedown', () => {
+                item.style.transform = 'scale(0.95)';
+            });
+            
+            item.addEventListener('mouseup', () => {
+                item.style.transform = '';
+            });
+            
+            item.addEventListener('mouseleave', () => {
+                item.style.transform = '';
+            });
+        });
+
+        // Progressive disclosure for advanced features
+        let showAdvancedMode = false;
+        
+        // Easter egg: Konami code for advanced mode
+        let konamiCode = '';
+        document.addEventListener('keydown', (e) => {
+            konamiCode += e.key;
+            if (konamiCode.includes('ArrowUpArrowUpArrowDownArrowDownArrowLeftArrowRightArrowLeftArrowRightba')) {
+                showAdvancedMode = true;
+                game.unlockAchievement('konami-master');
+                konamiCode = '';
+            }
+            if (konamiCode.length > 50) konamiCode = konamiCode.slice(-20);
+        });
+
+        // Auto-save progress (in memory)
+        let gameState = {
+            currentLevel: 1,
+            completedLevels: new Set(),
+            achievements: new Set()
+        };
+
+        // Performance monitoring for smooth 60fps
+        let frameCount = 0;
+        let lastTime = performance.now();
+        
+        function monitorPerformance() {
+            frameCount++;
+            const currentTime = performance.now();
+            
+            if (currentTime - lastTime >= 1000) {
+                const fps = Math.round((frameCount * 1000) / (currentTime - lastTime));
+                if (fps < 30) {
+                    console.warn('Performance warning: FPS below 30');
+                }
+                frameCount = 0;
+                lastTime = currentTime;
+            }
+            
+            requestAnimationFrame(monitorPerformance);
+        }
+        
+        monitorPerformance();
+
+        // Advanced drag and drop with visual previews
+        let dragPreview = null;
+
+        document.addEventListener('dragstart', (e) => {
+            if (e.target.classList.contains('tool-item')) {
+                // Create drag preview
+                dragPreview = e.target.cloneNode(true);
+                dragPreview.style.position = 'absolute';
+                dragPreview.style.top = '-1000px';
+                dragPreview.style.opacity = '0.8';
+                dragPreview.style.transform = 'rotate(5deg) scale(1.1)';
+                dragPreview.style.zIndex = '9999';
+                document.body.appendChild(dragPreview);
+                
+                e.dataTransfer.setDragImage(dragPreview, 50, 25);
+            }
+        });
+
+        document.addEventListener('dragend', () => {
+            if (dragPreview) {
+                dragPreview.remove();
+                dragPreview = null;
+            }
+        });
+
+        // Accessibility improvements
+        document.querySelectorAll('.tool-item').forEach((item, index) => {
+            item.setAttribute('aria-label', `Code block: ${item.textContent}`);
+            item.setAttribute('tabindex', '0');
+            item.setAttribute('role', 'button');
+            
+            item.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    // Simulate drag and drop with keyboard
+                    const data = {
+                        type: item.dataset.type,
+                        code: item.dataset.code
+                    };
+                    game.addCodeBlock(data);
+                }
+            });
+        });
+
+        // Theme support (prepared for dark mode)
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        function handleThemeChange(e) {
+            document.body.classList.toggle('dark-mode', e.matches);
+        }
+        mediaQuery.addEventListener('change', handleThemeChange);
+        handleThemeChange(mediaQuery);
+
+        console.log('🚀 CodeCraft initialized successfully!');
+        console.log('💡 Pro tip: Press Cmd/Ctrl+Enter to run code, Cmd/Ctrl+R to reset');
+    </script>
+</body>
+</html>
