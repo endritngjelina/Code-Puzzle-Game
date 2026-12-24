@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeCraft - Master Logic Programming</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            height: 100vh;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .main-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .side-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .level-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            background: rgba(255,255,255,0.2);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            flex: 1;
+            margin: 0 15px;
+        }
+
+        .progress-fill {
+            background: #00ff88;
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .problem-description {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 5px solid #e17055;
+        }
+
+        .problem-description h3 {
+            margin-bottom: 10px;
+            color: #2d3436;
+        }
+
+        .io-examples {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .example {
+            background: rgba(255,255,255,0.7);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .code-editor {
+            background: #2c3e50;
+            border-radius: 15px;
+            color: #ecf0f1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .editor-header {
+            background: #34495e;
+            padding: 15px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .editor-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .code-block {
+            background: #3498db;
+            color: white;
+            padding: 12px 20px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: grab;
+            user-select: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+        }
+
+        .code-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .code-block:active {
+            cursor: grabbing;
+            transform: scale(0.98);
+        }
+
+        .code-block.conditional {
+            background: #e74c3c;
+        }
+
+        .code-block.loop {
+            background: #9b59b6;
+        }
+
+        .code-block.action {
+            background: #27ae60;
+        }
+
+        .code-block.variable {
+            background: #f39c12;
+        }
+
+        .drop-zone {
+            min-height: 300px;
+            border: 2px dashed #7f8c8d;
+            border-radius: 10px;
+            padding: 20px;
+            background: rgba(127, 140, 141, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #3498db;
+            background: rgba(52, 152, 219, 0.1);
+            transform: scale(1.02);
+        }
+
+        .dropped-block {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .remove-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #e74c3c;
+            color: white;
+            border: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .remove-btn:hover {
+            background: #c0392b;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .btn.danger {
+            background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%);
+        }
+
+        .execution-panel {
+            padding: 20px;
+        }
+
+        .execution-panel h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .test-cases {
+            space-y: 10px;
+        }
+
+        .test-case {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #6c757d;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .test-case.passed {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+
+        .test-case.failed {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+
+        .test-case.running {
+            border-left-color: #007bff;
+            background: #d1ecf1;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .achievements {
+            padding: 20px;
+        }
+
+        .achievement {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .achievement.unlocked {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            transform: scale(1.02);
+        }
+
+        .achievement-icon {
+            width: 40px;
+            height: 40px;
+            background: #6c757d;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .achievement.unlocked .achievement-icon {
+            background: #e17055;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            transform: scale(0.8);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .modal.show .modal-content {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .success-animation {
+            font-size: 4em;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .hint-system {
+            padding: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .hint {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #2196f3;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        .hint.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @media (max-width: 1200px) {
+            .game-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+            
+            .side-panel {
+                max-height: 400px;
+                overflow-y: auto;
+            }
+        }
+
+        .code-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: currentColor;
+            mask-size: contain;
+            -webkit-mask-size: contain;
+        }
+
+        .icon-move { mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z"/></svg>'); }
+        .icon-loop { mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12,4V1L8,5L12,9V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12H4A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z"/></svg>'); }
+        .icon-check { mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></svg>'); }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="main-panel">
+            <div class="header">
+                <h1>CodeCraft</h1>
+                <div class="level-info">
+                    <div class="level-badge">Level <span id="level-number">1</span></div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="level-badge"><span id="score">0</span> pts</div>
+                </div>
+            </div>
+
+            <div class="game-area">
+                <div class="problem-description">
+                    <h3 id="problem-title">Move the Robot Forward</h3>
+                    <p id="problem-desc">Program the robot to move forward and reach the target position. Drag code blocks to build your solution.</p>
+                    <div class="io-examples">
+                        <div class="example">
+                            <strong>Input:</strong> Start at position 0<br>
+                            <strong>Output:</strong> End at position 3
+                        </div>
+                        <div class="example">
+                            <strong>Goal:</strong> Use exactly 3 MOVE commands<br>
+                            <strong>Bonus:</strong> Complete in under 10 seconds
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workspace">
+                    <div class="code-editor">
+                        <div class="editor-header">
+                            <span class="code-icon icon-move"></span>
+                            Available Commands
+                        </div>
+                        <div class="editor-content" id="code-blocks">
+                            <div class="code-block action" draggable="true" data-type="move">
+                                <span class="code-icon icon-move"></span>
+                                MOVE FORWARD
+                            </div>
+                            <div class="code-block conditional" draggable="true" data-type="if">
+                                <span class="code-icon icon-check"></span>
+                                IF (condition)
+                            </div>
+                            <div class="code-block loop" draggable="true" data-type="loop">
+                                <span class="code-icon icon-loop"></span>
+                                REPEAT (3) times
+                            </div>
+                            <div class="code-block variable" draggable="true" data-type="var">
+                                <span class="code-icon icon-check"></span>
+                                SET counter = 0
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="code-editor">
+                        <div class="editor-header">
+                            <span class="code-icon icon-check"></span>
+                            Your Solution
+                        </div>
+                        <div class="drop-zone" id="solution-area">
+                            <p style="text-align: center; color: #7f8c8d; margin-top: 50px;">
+                                Drag and drop code blocks here to build your solution
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn success" id="run-btn">▶ Run Code</button>
+                    <button class="btn danger" id="clear-btn">🗑 Clear</button>
+                    <button class="btn" id="hint-btn">💡 Hint</button>
+                    <button class="btn" id="skip-btn">⏭ Skip Level</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="execution-panel">
+                <h3>Test Results</h3>
+                <div class="test-cases" id="test-cases">
+                    <div class="test-case">
+                        <strong>Test 1:</strong> Move from position 0 to 3
+                        <div>Status: Waiting...</div>
+                    </div>
+                    <div class="test-case">
+                        <strong>Test 2:</strong> Use efficient solution
+                        <div>Status: Waiting...</div>
+                    </div>
+                    <div class="test-case">
+                        <strong>Test 3:</strong> Complete within time limit
+                        <div>Status: Waiting...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="levels-completed">0</div>
+                    <div>Levels Completed</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="total-score">0</div>
+                    <div>Total Score</div>
+                </div>
+            </div>
+
+            <div class="achievements">
+                <h3>Achievements</h3>
+                <div class="achievement" id="first-solve">
+                    <div class="achievement-icon">🎯</div>
+                    <div>
+                        <strong>First Steps</strong><br>
+                        <small>Complete your first level</small>
+                    </div>
+                </div>
+                <div class="achievement" id="speed-demon">
+                    <div class="achievement-icon">⚡</div>
+                    <div>
+                        <strong>Speed Demon</strong><br>
+                        <small>Complete a level in under 30 seconds</small>
+                    </div>
+                </div>
+                <div class="achievement" id="efficient-coder">
+                    <div class="achievement-icon">🧠</div>
+                    <div>
+                        <strong>Efficient Coder</strong><br>
+                        <small>Use optimal solution 5 times</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hint-system">
+                <div class="hint" id="hint-1">
+                    💡 Try using the REPEAT block to make your code more efficient!
+                </div>
+                <div class="hint" id="hint-2">
+                    💡 Remember: you need exactly 3 MOVE commands to reach the target.
+                </div>
+                <div class="hint" id="hint-3">
+                    💡 Check if your solution handles all the test cases correctly.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="success-modal">
+        <div class="modal-content">
+            <div class="success-animation">🎉</div>
+            <h2>Level Complete!</h2>
+            <p>Great job! You've successfully solved this puzzle.</p>
+            <div style="margin: 20px 0;">
+                <strong>Score: <span id="level-score">0</span> points</strong><br>
+                <span id="performance-bonus"></span>
+            </div>
+            <button class="btn success" id="next-level-btn">Next Level ➡</button>
+        </div>
+    </div>
+
+    <script>
+        class CodeCraftGame {
+            constructor() {
+                this.currentLevel = 1;
+                this.score = 0;
+                this.totalScore = 0;
+                this.levelsCompleted = 0;
+                this.startTime = Date.now();
+                this.hintCount = 0;
+                this.achievements = {
+                    'first-solve': false,
+                    'speed-demon': false,
+                    'efficient-coder': false
+                };
+                this.efficiencyCount = 0;
+                
+                this.levels = [
+                    {
+                        title: "Move the Robot Forward",
+                        description: "Program the robot to move forward and reach the target position. Drag code blocks to build your solution.",
+                        goal: { position: 3, maxCommands: 5, timeLimit: 60 },
+                        solution: ["move", "move", "move"],
+                        optimalSolution: ["loop:3", "move"],
+                        hints: [
+                            "Try using the REPEAT block to make your code more efficient!",
+                            "Remember: you need exactly 3 MOVE commands to reach the target.",
+                            "Check if your solution handles all the test cases correctly."
+                        ]
+                    },
+                    {
+                        title: "Conditional Movement",
+                        description: "Move forward only if the path is clear. Use IF statements to check conditions.",
+                        goal: { position: 2, maxCommands: 4, timeLimit: 45 },
+                        solution: ["if", "move", "move"],
+                        optimalSolution: ["if", "loop:2", "move"],
+                        hints: [
+                            "Use IF to check if the path is clear before moving.",
+                            "Combine IF with REPEAT for efficient solutions.",
+                            "Think about what happens when conditions aren't met."
+                        ]
+                    },
+                    {
+                        title: "Loop Mastery",
+                        description: "Use loops to repeat actions efficiently. Reach position 5 using the fewest commands.",
+                        goal: { position: 5, maxCommands: 3, timeLimit: 40 },
+                        solution: ["loop:5", "move"],
+                        optimalSolution: ["loop:5", "move"],
+                        hints: [
+                            "A single loop can replace multiple MOVE commands.",
+                            "Think about how many times you need to repeat the action.",
+                            "Loops make your code cleaner and more maintainable."
+                        ]
+                    }
+                ];
+                
+                this.currentSolution = [];
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadLevel(this.currentLevel);
+                this.updateUI();
+            }
+
+            setupEventListeners() {
+                // Drag and drop
+                document.addEventListener('dragstart', this.handleDragStart.bind(this));
+                document.addEventListener('dragover', this.handleDragOver.bind(this));
+                document.addEventListener('drop', this.handleDrop.bind(this));
+                
+                // Buttons
+                document.getElementById('run-btn').addEventListener('click', this.runCode.bind(this));
+                document.getElementById('clear-btn').addEventListener('click', this.clearSolution.bind(this));
+                document.getElementById('hint-btn').addEventListener('click', this.showHint.bind(this));
+                document.getElementById('skip-btn').addEventListener('click', this.skipLevel.bind(this));
+                document.getElementById('next-level-btn').addEventListener('click', this.nextLevel.bind(this));
+            }
+
+            handleDragStart(e) {
+                if (e.target.classList.contains('code-block')) {
+                    e.dataTransfer.setData('text/plain', e.target.dataset.type);
+                    e.dataTransfer.setData('text/html', e.target.innerHTML);
+                }
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                if (e.target.classList.contains('drop-zone') || e.target.closest('.drop-zone')) {
+                    const dropZone = e.target.classList.contains('drop-zone') ? e.target : e.target.closest('.drop-zone');
+                    dropZone.classList.add('drag-over');
+                }
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                const dropZone = e.target.classList.contains('drop-zone') ? e.target : e.target.closest('.drop-zone');
+                
+                if (dropZone) {
+                    dropZone.classList.remove('drag-over');
+                    
+                    const blockType = e.dataTransfer.getData('text/plain');
+                    const blockHTML = e.dataTransfer.getData('text/html');
+                    
+                    if (dropZone.querySelector('p')) {
+                        dropZone.innerHTML = '';
+                    }
+                    
+                    const droppedBlock = document.createElement('div');
+                    droppedBlock.className = 'dropped-block';
+                    droppedBlock.innerHTML = blockHTML + '<button class="remove-btn" onclick="this.parentElement.remove()">×</button>';
+                    droppedBlock.dataset.type = blockType;
+                    
+                    dropZone.appendChild(droppedBlock);
+                    this.updateSolution();
+                }
+            }
+
+            updateSolution() {
+                const blocks = document.querySelectorAll('.dropped-block');
+                this.currentSolution = Array.from(blocks).map(block => block.dataset.type);
+            }
+
+            runCode() {
+                this.startTime = Date.now();
+                this.updateSolution();
+                
+                if (this.currentSolution.length === 0) {
+                    this.showMessage('Please add some code blocks first!', 'error');
+                    return;
+                }
+
+                this.executeTests();
+            }
+
+            executeTests() {
+                const testCases = document.querySelectorAll('.test-case');
+                let passedTests = 0;
+                
+                testCases.forEach((testCase, index) => {
+                    testCase.className = 'test-case running';
+                    
+                    setTimeout(() => {
+                        const passed = this.runTest(index);
+                        testCase.className = passed ? 'test-case passed' : 'test-case failed';
+                        
+                        const statusDiv = testCase.querySelector('div');
+                        statusDiv.textContent = passed ? 'Status: ✅ Passed' : 'Status: ❌ Failed';
+                        
+                        if (passed) passedTests++;
+                        
+                        if (index === testCases.length - 1) {
+                            setTimeout(() => {
+                                if (passedTests === testCases.length) {
+                                    this.levelComplete();
+                                } else {
+                                    this.showMessage(`${passedTests}/${testCases.length} tests passed. Try again!`, 'warning');
+                                }
+                            }, 500);
+                        }
+                    }, (index + 1) * 1000);
+                });
+            }
+
+            runTest(testIndex) {
+                const level = this.levels[this.currentLevel - 1];
+                
+                switch (testIndex) {
+                    case 0: // Position test
+                        return this.simulateMovement() === level.goal.position;
+                    case 1: // Efficiency test
+                        return this.currentSolution.length <= level.goal.maxCommands;
+                    case 2: // Time test
+                        const elapsed = (Date.now() - this.startTime) / 1000;
+                        return elapsed <= level.goal.timeLimit;
+                    default:
+                        return false;
+                }
+            }
+
+            simulateMovement() {
+                let position = 0;
+                
+                for (const command of this.currentSolution) {
+                    if (command === 'move') {
+                        position++;
+                    } else if (command.startsWith('loop:')) {
+                        const times = parseInt(command.split(':')[1]);
+                        position += times;
+                    } else if (command === 'if') {
+                        // Simplified: always true for basic levels
+                        continue;
+                    }
+                }
+                
+                return position;
+            }
+
+            levelComplete() {
+                const level = this.levels[this.currentLevel - 1];
+                const timeElapsed = (Date.now() - this.startTime) / 1000;
+                
+                // Calculate score
+                let levelScore = 100;
+                if (timeElapsed <= 30) levelScore += 50; // Speed bonus
+                if (this.currentSolution.length <= level.optimalSolution.length) {
+                    levelScore += 25; // Efficiency bonus
+                    this.efficiencyCount++;
+                }
+                if (this.hintCount === 0) levelScore += 25; // No hints bonus
+                
+                this.score = levelScore;
+                this.totalScore += levelScore;
+                this.levelsCompleted++;
+                
+                // Check achievements
+                this.checkAchievements(timeElapsed);
+                
+                // Show success modal
+                document.getElementById('level-score').textContent = levelScore;
+                document.getElementById('performance-bonus').innerHTML = this.getPerformanceText(timeElapsed);
+                document.getElementById('success-modal').classList.add('show');
+                
+                this.updateUI();
+            }
+
+            checkAchievements(timeElapsed) {
+                if (!this.achievements['first-solve'] && this.levelsCompleted === 1) {
+                    this.unlockAchievement('first-solve');
+                }
+                
+                if (!this.achievements['speed-demon'] && timeElapsed <= 30) {
+                    this.unlockAchievement('speed-demon');
+                }
+                
+                if (!this.achievements['efficient-coder'] && this.efficiencyCount >= 5) {
+                    this.unlockAchievement('efficient-coder');
+                }
+            }
+
+            unlockAchievement(achievementId) {
+                this.achievements[achievementId] = true;
+                const achievement = document.getElementById(achievementId);
+                achievement.classList.add('unlocked');
+                
+                // Show notification
+                this.showNotification(`🎉 Achievement Unlocked: ${achievement.querySelector('strong').textContent}!`);
+            }
+
+            showNotification(message) {
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+                    color: white;
+                    padding: 15px 25px;
+                    border-radius: 10px;
+                    z-index: 1001;
+                    animation: slideIn 0.5s ease;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+                `;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.animation = 'slideOut 0.5s ease forwards';
+                    setTimeout(() => notification.remove(), 500);
+                }, 3000);
+            }
+
+            getPerformanceText(timeElapsed) {
+                let bonuses = [];
+                if (timeElapsed <= 30) bonuses.push('⚡ Speed Bonus: +50 pts');
+                if (this.currentSolution.length <= this.levels[this.currentLevel - 1].optimalSolution.length) {
+                    bonuses.push('🧠 Efficiency Bonus: +25 pts');
+                }
+                if (this.hintCount === 0) bonuses.push('💡 No Hints Bonus: +25 pts');
+                
+                return bonuses.length > 0 ? bonuses.join('<br>') : 'Base score earned';
+            }
+
+            showHint() {
+                const level = this.levels[this.currentLevel - 1];
+                if (this.hintCount < level.hints.length) {
+                    const hint = document.getElementById(`hint-${this.hintCount + 1}`);
+                    if (hint) {
+                        hint.textContent = `💡 ${level.hints[this.hintCount]}`;
+                        hint.classList.add('show');
+                        this.hintCount++;
+                    }
+                } else {
+                    this.showMessage('No more hints available for this level!', 'info');
+                }
+            }
+
+            showMessage(message, type = 'info') {
+                const colors = {
+                    error: '#e74c3c',
+                    warning: '#f39c12',
+                    info: '#3498db',
+                    success: '#27ae60'
+                };
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: ${colors[type]};
+                    color: white;
+                    padding: 20px 30px;
+                    border-radius: 10px;
+                    z-index: 1002;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+                    animation: fadeIn 0.3s ease;
+                `;
+                messageDiv.textContent = message;
+                document.body.appendChild(messageDiv);
+                
+                setTimeout(() => {
+                    messageDiv.style.animation = 'fadeOut 0.3s ease forwards';
+                    setTimeout(() => messageDiv.remove(), 300);
+                }, 2000);
+            }
+
+            clearSolution() {
+                const solutionArea = document.getElementById('solution-area');
+                solutionArea.innerHTML = '<p style="text-align: center; color: #7f8c8d; margin-top: 50px;">Drag and drop code blocks here to build your solution</p>';
+                this.currentSolution = [];
+                
+                // Reset test cases
+                const testCases = document.querySelectorAll('.test-case');
+                testCases.forEach(testCase => {
+                    testCase.className = 'test-case';
+                    testCase.querySelector('div').textContent = 'Status: Waiting...';
+                });
+            }
+
+            skipLevel() {
+                if (confirm('Are you sure you want to skip this level? You won\'t earn any points.')) {
+                    this.nextLevel();
+                }
+            }
+
+            nextLevel() {
+                document.getElementById('success-modal').classList.remove('show');
+                
+                if (this.currentLevel < this.levels.length) {
+                    this.currentLevel++;
+                    this.loadLevel(this.currentLevel);
+                } else {
+                    this.gameComplete();
+                }
+                
+                this.hintCount = 0;
+                this.clearSolution();
+                this.hideAllHints();
+            }
+
+            hideAllHints() {
+                document.querySelectorAll('.hint').forEach(hint => {
+                    hint.classList.remove('show');
+                });
+            }
+
+            loadLevel(levelNumber) {
+                const level = this.levels[levelNumber - 1];
+                
+                document.getElementById('problem-title').textContent = level.title;
+                document.getElementById('problem-desc').textContent = level.description;
+                
+                // Update examples based on level
+                const examples = document.querySelector('.io-examples');
+                examples.innerHTML = `
+                    <div class="example">
+                        <strong>Goal:</strong> Reach position ${level.goal.position}<br>
+                        <strong>Max Commands:</strong> ${level.goal.maxCommands}
+                    </div>
+                    <div class="example">
+                        <strong>Time Limit:</strong> ${level.goal.timeLimit}s<br>
+                        <strong>Optimal:</strong> ${level.optimalSolution.length} blocks
+                    </div>
+                `;
+
+                // Update test cases
+                const testCasesContainer = document.getElementById('test-cases');
+                testCasesContainer.innerHTML = `
+                    <div class="test-case">
+                        <strong>Test 1:</strong> Reach position ${level.goal.position}
+                        <div>Status: Waiting...</div>
+                    </div>
+                    <div class="test-case">
+                        <strong>Test 2:</strong> Use ≤ ${level.goal.maxCommands} commands
+                        <div>Status: Waiting...</div>
+                    </div>
+                    <div class="test-case">
+                        <strong>Test 3:</strong> Complete within ${level.goal.timeLimit}s
+                        <div>Status: Waiting...</div>
+                    </div>
+                `;
+
+                this.updateUI();
+            }
+
+            gameComplete() {
+                const finalModal = document.createElement('div');
+                finalModal.className = 'modal show';
+                finalModal.innerHTML = `
+                    <div class="modal-content">
+                        <div class="success-animation">🏆</div>
+                        <h2>Congratulations!</h2>
+                        <p>You've completed all levels in CodeCraft!</p>
+                        <div style="margin: 20px 0;">
+                            <strong>Final Score: ${this.totalScore} points</strong><br>
+                            <strong>Levels Completed: ${this.levelsCompleted}</strong><br>
+                            <strong>Achievements: ${Object.values(this.achievements).filter(a => a).length}/3</strong>
+                        </div>
+                        <button class="btn success" onclick="location.reload()">Play Again</button>
+                    </div>
+                `;
+                document.body.appendChild(finalModal);
+            }
+
+            updateUI() {
+                document.getElementById('level-number').textContent = this.currentLevel;
+                document.getElementById('score').textContent = this.totalScore;
+                document.getElementById('levels-completed').textContent = this.levelsCompleted;
+                document.getElementById('total-score').textContent = this.totalScore;
+                
+                // Update progress bar
+                const progress = (this.currentLevel - 1) / this.levels.length * 100;
+                document.getElementById('progress-fill').style.width = `${progress}%`;
+            }
+        }
+
+        // Advanced features and animations
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize the game
+            new CodeCraftGame();
+
+            // Add CSS animations
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideOut {
+                    to {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                }
+                
+                @keyframes fadeIn {
+                    from {
+                        opacity: 0;
+                        transform: translate(-50%, -60%);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translate(-50%, -50%);
+                    }
+                }
+                
+                @keyframes fadeOut {
+                    to {
+                        opacity: 0;
+                        transform: translate(-50%, -40%);
+                    }
+                }
+
+                .code-block {
+                    position: relative;
+                    overflow: hidden;
+                }
+
+                .code-block::before {
+                    content: '';
+                    position: absolute;
+                    top: 0;
+                    left: -100%;
+                    width: 100%;
+                    height: 100%;
+                    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+                    transition: left 0.5s;
+                }
+
+                .code-block:hover::before {
+                    left: 100%;
+                }
+
+                .dropped-block {
+                    border-left-width: 4px;
+                    border-left-style: solid;
+                }
+
+                .dropped-block[data-type="move"] { border-left-color: #27ae60; }
+                .dropped-block[data-type="if"] { border-left-color: #e74c3c; }
+                .dropped-block[data-type="loop"] { border-left-color: #9b59b6; }
+                .dropped-block[data-type="var"] { border-left-color: #f39c12; }
+
+                .game-container {
+                    animation: fadeIn 1s ease;
+                }
+
+                .main-panel, .side-panel {
+                    transform: translateY(20px);
+                    opacity: 0;
+                    animation: slideUp 0.8s ease forwards;
+                }
+
+                .side-panel {
+                    animation-delay: 0.2s;
+                }
+
+                @keyframes slideUp {
+                    to {
+                        transform: translateY(0);
+                        opacity: 1;
+                    }
+                }
+
+                .btn {
+                    position: relative;
+                    overflow: hidden;
+                }
+
+                .btn::before {
+                    content: '';
+                    position: absolute;
+                    top: 50%;
+                    left: 50%;
+                    width: 0;
+                    height: 0;
+                    background: rgba(255,255,255,0.3);
+                    border-radius: 50%;
+                    transform: translate(-50%, -50%);
+                    transition: width 0.3s, height 0.3s;
+                }
+
+                .btn:active::before {
+                    width: 300px;
+                    height: 300px;
+                }
+
+                .test-case {
+                    transform: translateX(-20px);
+                    opacity: 0;
+                    animation: slideInRight 0.5s ease forwards;
+                }
+
+                .test-case:nth-child(2) { animation-delay: 0.1s; }
+                .test-case:nth-child(3) { animation-delay: 0.2s; }
+
+                @keyframes slideInRight {
+                    to {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                }
+
+                .achievement {
+                    transform: scale(0.9);
+                    opacity: 0.7;
+                    transition: all 0.3s ease;
+                }
+
+                .achievement.unlocked {
+                    transform: scale(1);
+                    opacity: 1;
+                    animation: achievementUnlock 0.6s ease;
+                }
+
+                @keyframes achievementUnlock {
+                    0% { transform: scale(0.8); }
+                    50% { transform: scale(1.1); }
+                    100% { transform: scale(1); }
+                }
+
+                .stat-card {
+                    transform: translateY(10px);
+                    opacity: 0;
+                    animation: fadeInUp 0.6s ease forwards;
+                }
+
+                .stat-card:nth-child(2) {
+                    animation-delay: 0.1s;
+                }
+
+                @keyframes fadeInUp {
+                    to {
+                        transform: translateY(0);
+                        opacity: 1;
+                    }
+                }
+
+                /* Particle system for celebrations */
+                .particles {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    pointer-events: none;
+                    z-index: 999;
+                }
+
+                .particle {
+                    position: absolute;
+                    width: 6px;
+                    height: 6px;
+                    background: #f39c12;
+                    border-radius: 50%;
+                    animation: particle 3s linear infinite;
+                }
+
+                @keyframes particle {
+                    0% {
+                        transform: translateY(100vh) rotate(0deg);
+                        opacity: 1;
+                    }
+                    100% {
+                        transform: translateY(-10px) rotate(360deg);
+                        opacity: 0;
+                    }
+                }
+
+                /* Mobile responsiveness improvements */
+                @media (max-width: 768px) {
+                    .game-container {
+                        padding: 10px;
+                        gap: 10px;
+                    }
+                    
+                    .workspace {
+                        grid-template-columns: 1fr;
+                        gap: 15px;
+                    }
+                    
+                    .code-block {
+                        padding: 8px 15px;
+                        font-size: 0.9em;
+                    }
+                    
+                    .controls {
+                        flex-wrap: wrap;
+                        gap: 10px;
+                    }
+                    
+                    .btn {
+                        padding: 10px 20px;
+                        font-size: 0.9em;
+                    }
+                    
+                    .header h1 {
+                        font-size: 2em;
+                    }
+                    
+                    .io-examples {
+                        grid-template-columns: 1fr;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+
+            // Add particle system for celebrations
+            function createParticles() {
+                const particlesContainer = document.createElement('div');
+                particlesContainer.className = 'particles';
+                document.body.appendChild(particlesContainer);
+
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.animationDelay = Math.random() * 3 + 's';
+                    particle.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    
+                    const colors = ['#f39c12', '#e74c3c', '#3498db', '#27ae60', '#9b59b6'];
+                    particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    
+                    particlesContainer.appendChild(particle);
+                }
+
+                setTimeout(() => {
+                    particlesContainer.remove();
+                }, 5000);
+            }
+
+            // Enhanced keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey || e.metaKey) {
+                    switch(e.key) {
+                        case 'Enter':
+                            e.preventDefault();
+                            document.getElementById('run-btn').click();
+                            break;
+                        case 'Backspace':
+                            e.preventDefault();
+                            document.getElementById('clear-btn').click();
+                            break;
+                        case 'h':
+                            e.preventDefault();
+                            document.getElementById('hint-btn').click();
+                            break;
+                    }
+                }
+                
+                if (e.key === 'Escape') {
+                    const modal = document.querySelector('.modal.show');
+                    if (modal) {
+                        modal.classList.remove('show');
+                    }
+                }
+            });
+
+            // Add tooltips
+            const tooltips = {
+                'run-btn': 'Execute your code (Ctrl+Enter)',
+                'clear-btn': 'Clear your solution (Ctrl+Backspace)',
+                'hint-btn': 'Get a helpful hint (Ctrl+H)',
+                'skip-btn': 'Skip to next level'
+            };
+
+            Object.entries(tooltips).forEach(([id, text]) => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.title = text;
+                }
+            });
+
+            // Add sound effects (using Web Audio API)
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            function playSound(frequency, duration, type = 'sine') {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                oscillator.type = type;
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            }
+
+            // Add sound to interactions
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('btn')) {
+                    if (e.target.classList.contains('success')) {
+                        playSound(523.25, 0.2); // C5
+                    } else if (e.target.classList.contains('danger')) {
+                        playSound(261.63, 0.3); // C4
+                    } else {
+                        playSound(440, 0.1); // A4
+                    }
+                }
+            });
+
+            // Auto-save progress
+            setInterval(function() {
+                const gameState = {
+                    currentLevel: window.game?.currentLevel || 1,
+                    totalScore: window.game?.totalScore || 0,
+                    levelsCompleted: window.game?.levelsCompleted || 0,
+                    achievements: window.game?.achievements || {}
+                };
+                // In a real implementation, this would save to a backend
+                console.log('Game state saved:', gameState);
+            }, 30000); // Save every 30 seconds
+        });
+
+        // Performance monitoring
+        let frameCount = 0;
+        let lastTime = performance.now();
+
+        function monitorPerformance() {
+            frameCount++;
+            const currentTime = performance.now();
+            
+            if (currentTime - lastTime >= 1000) {
+                const fps = Math.round((frameCount * 1000) / (currentTime - lastTime));
+                if (fps < 30) {
+                    console.warn('Low FPS detected:', fps);
+                }
+                frameCount = 0;
+                lastTime = currentTime;
+            }
+            
+            requestAnimationFrame(monitorPerformance);
+        }
+
+        monitorPerformance();
+    </script>
+</body>
+</html>
